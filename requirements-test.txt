@@ -1,0 +1,4 @@
+pytest>=8
+# The producer, xr-orders, at the commit billing is verified against. The cross-repo tests use its
+# schema and its own code path to pay an order. To test against another commit, see the README.
+xr-orders @ https://github.com/RubberDuck-com/xr-orders/archive/8796e6299e13cc3b034be7c922d3c753fc4b8655.tar.gz

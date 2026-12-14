@@ -1,0 +1,66 @@
+# The xr fixture stack: Postgres, the orders service (xr-orders at ORDERS_REF) and billing (this checkout).
+# Base and head differ only in ORDERS_REF; billing's configuration (config/billing.env) is the same for both.
+#
+#   docker compose up -d --build                      # base: the xr-orders commit below
+#   ORDERS_REF=<xr-orders commit> docker compose up -d --build
+#   docker compose run --rm tests                     # billing's tests, e2e included, against that stack
+#   docker compose down -v
+name: xr
+
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: xr
+      POSTGRES_DB: xr
+      # A throwaway local database, not published on the host: no password.
+      POSTGRES_HOST_AUTH_METHOD: trust
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U xr -d xr"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+
+  orders:
+    build:
+      context: docker
+      dockerfile: orders.Dockerfile
+      args:
+        ORDERS_REF: ${ORDERS_REF:-8796e6299e13cc3b034be7c922d3c753fc4b8655}
+    environment:
+      DATABASE_URL: postgresql+psycopg://xr@db:5432/xr
+    ports:
+      - "8001:8000"
+    depends_on:
+      db:
+        condition: service_healthy
+
+  billing:
+    build:
+      context: .
+      target: runtime
+    env_file: config/billing.env
+    environment:
+      DATABASE_URL: postgresql+psycopg://xr@db:5432/xr
+      ORDERS_URL: http://orders:8000
+    ports:
+      - "8002:8000"
+    depends_on:
+      orders:
+        condition: service_healthy
+
+  tests:
+    profiles: [test]
+    build:
+      context: .
+      target: test
+      args:
+        ORDERS_REF: ${ORDERS_REF:-8796e6299e13cc3b034be7c922d3c753fc4b8655}
+    env_file: config/billing.env
+    environment:
+      XR_E2E: "1"
+      ORDERS_URL: http://orders:8000
+      BILLING_URL: http://billing:8000
+    depends_on:
+      billing:
+        condition: service_healthy
