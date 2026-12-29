@@ -33,7 +33,7 @@ class Invoice:
 
 
 def unbilled_orders(conn: Connection) -> list[UnbilledOrder]:
-    """Paid orders that have no invoice yet, oldest first."""
+    """Paid orders that have no invoice yet, newest first."""
     rows = conn.execute(
         text(
             """
@@ -41,7 +41,7 @@ def unbilled_orders(conn: Connection) -> list[UnbilledOrder]:
             FROM orders
             WHERE status = 'paid'
               AND id NOT IN (SELECT order_id FROM invoices)
-            ORDER BY created_at, id
+            ORDER BY created_at DESC, id DESC
             """
         )
     ).mappings()
