@@ -86,3 +86,8 @@ def mark_refunded(conn: Connection, invoice_id: str) -> Invoice:
         {"id": invoice_id},
     )
     return get_invoice(conn, invoice_id)
+
+
+def is_fully_refunded(invoice: Invoice) -> bool:
+    """True once the invoice has been refunded."""
+    return invoice.refunded_at is not None
