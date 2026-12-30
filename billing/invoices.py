@@ -86,3 +86,16 @@ def mark_refunded(conn: Connection, invoice_id: str) -> Invoice:
         {"id": invoice_id},
     )
     return get_invoice(conn, invoice_id)
+
+
+def is_fully_refunded(invoice: Invoice) -> bool:
+    """True once the invoice has been refunded."""
+    return invoice.refunded_at is not None
+
+
+def refund_window_days(invoice: Invoice, now: datetime) -> int:
+    """Days left to refund an invoice: 30 from issue, never below 0, 0 once refunded."""
+    if invoice.refunded_at is not None:
+        return 0
+    used = (now - invoice.issued_at).days
+    return max(30 - used, 0)
