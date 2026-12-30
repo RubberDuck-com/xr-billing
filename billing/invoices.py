@@ -86,3 +86,11 @@ def mark_refunded(conn: Connection, invoice_id: str) -> Invoice:
         {"id": invoice_id},
     )
     return get_invoice(conn, invoice_id)
+
+
+def late_fee_cents(invoice: Invoice, days_late: int) -> int:
+    """A late fee of 1.5% of the invoice per started week late, at most 10%."""
+    if days_late <= 0:
+        return 0
+    weeks = (days_late + 6) // 7
+    return min(invoice.amount_cents * 15 * weeks // 1000, invoice.amount_cents // 10)
